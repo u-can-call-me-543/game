@@ -77,7 +77,7 @@ input{height:54px}
 .card .mine.k{color:#000}
 @media(max-width:380px),(max-height:700px){.card .mine{top:2px;right:2px;width:11px;height:11px}}
 .card .tried{font-size:12px;font-weight:400;line-height:1.2}
-.foot{grid-area:foot;min-height:64px;display:grid;align-content:center;gap:8px}
+.foot{grid-area:foot;min-height:84px;position:sticky;bottom:0;background:var(--night);z-index:2;display:grid;align-content:center;gap:8px}
 .legend{display:flex;justify-content:space-between;gap:8px;font-size:14px;flex-wrap:wrap}
 .legend span{display:flex;align-items:center;gap:6px}
 .legend i{width:24px;height:24px;border-radius:6px;border:1px solid var(--gold);display:grid;place-items:center;background:var(--paper);color:var(--ink)}
@@ -168,7 +168,7 @@ dialog form{display:grid;gap:12px}
 <li>ช่วยกันหาสายลับให้ครบ 15 คำ ภายใน 9 เทิร์น</li>
 <li>แต่ละคนเห็นสีไม่เหมือนกัน คำสีเขียวบนจอคุณ คือคำที่คุณต้องใบ้ให้เพื่อนทาย</li>
 <li>คนใบ้ส่งคำใบ้หนึ่งคำกับตัวเลขในไลน์ เช่น “สัตว์ 2” แปลว่ามี 2 คำที่เกี่ยวข้อง</li>
-<li>คนทายแตะคำบนจอตัวเอง ทายถูกแล้วทายต่อได้ หรือกดจบเทิร์นเพื่อหยุด</li>
+<li>คนทายแตะคำบนจอตัวเอง ทายถูกแล้วทายต่อได้ ถ้าครบตามคำใบ้แล้ว คนทายกด “พอแล้ว จบเทิร์น” ใต้ตาราง เพื่อสลับให้อีกฝั่ง</li>
 <li>เจอคนทั่วไป เสียเทิร์นทันที แล้วสลับกันใบ้</li>
 <li>เจอมือสังหาร แพ้ทันที</li>
 <li>หมด 9 เทิร์นแล้วยังไม่ครบ ห้ามใบ้อีก แต่ช่วยกันทายต่อได้ พลาดครั้งเดียวแพ้</li>
@@ -185,7 +185,7 @@ dialog form{display:grid;gap:12px}
 
 <script src="game.js"></script>
 <script>
-const VERSION = '0.3';
+const VERSION = '0.4';
 // ที่อยู่ฐานข้อมูล Firebase เช่น https://ชื่อ.asia-southeast1.firebasedatabase.app
 const DB = 'https://duet-game-7f91f-default-rtdb.asia-southeast1.firebasedatabase.app';
 const SAVE_KEY = 'duet-game', WORDS_KEY = 'duet-words', LEVEL_KEY = 'duet-level', NAME_KEY = 'duet-name';
@@ -392,7 +392,7 @@ function announce(was) {
     else news('k', 'หมดโอกาสแล้ว', `${what} ไม่ใช่สายลับ แพ้แล้ว เจอไป ${s.count} จาก 15 คำ`, [again, look]);
   } else if (l.result === 'n') news('n', `${what} ไม่ใช่`, `เป็นคนทั่วไป เสีย 1 เทิร์น ${turn}`, [ok]);
   else if (s.sudden) toast('g', `${what} ถูก!`, 'ช่วยกันทายต่อได้');
-  else if (s.guesses) toast('g', `${what} ถูก!`, 'ทายต่อได้');
+  else if (s.guesses) toast('g', `${what} ถูก!`, l.by === game.me ? 'ทายต่อ หรือกด “พอแล้ว จบเทิร์น”' : 'รอเพื่อนทายต่อ หรือกดจบเทิร์น');
   else news('win', `${what} ถูก!`, `คำที่ต้องใบ้ฝั่งนี้ครบแล้ว ${turn}`, [ok]);
 }
 
@@ -414,8 +414,8 @@ function say() {
     : s.ready[me] ? `คุณพร้อมแล้ว รอ ${friend} กดพร้อม` : s.ready[you] ? `${friend} พร้อมแล้ว ถ้าคุณโอเคกับคำทั้งหมดให้กดพร้อม` : 'แตะคำเพื่อสุ่มคำใหม่ พอใจแล้วกดพร้อมทั้งสองคน'];
   if (s.end) return [s.end === 'win' ? 'ชนะแล้ว!' : 'แพ้แล้ว', 'ตอนนี้บนจอเปิดเฉลยของทั้งสองฝั่ง'];
   if (s.sudden) return ['หมดเทิร์น ห้ามใบ้แล้ว', 'ทายต่อได้ทั้งคู่ แต่พลาดครั้งเดียวแพ้'];
-  if (s.giver === me) return ['ตาคุณใบ้', `ส่งคำใบ้ในไลน์ แล้วรอ ${friend} แตะคำที่ทาย`];
-  return ['ตาคุณทาย', `อ่านคำใบ้จาก ${friend} ในไลน์ แล้วแตะคำที่คิดว่าใช่`];
+  if (s.giver === me) return ['ตาคุณใบ้', s.guesses ? `${friend} ทายถูก ${s.guesses} คำแล้ว ถ้าครบแล้วเพื่อนจะกดจบเทิร์นเอง` : `ส่งคำใบ้ในไลน์ แล้วรอ ${friend} แตะคำที่ทาย`];
+  return ['ตาคุณทาย', s.guesses ? `ถูกแล้ว ${s.guesses} คำ ทายต่อได้ ถ้าครบตามคำใบ้แล้วกด “พอแล้ว จบเทิร์น” ด้านล่าง` : `อ่านคำใบ้จาก ${friend} ในไลน์ แล้วแตะคำที่คิดว่าใช่`];
 }
 const setText = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
 function render() {
@@ -486,8 +486,8 @@ function render() {
     else if (s.ready[me]) list.push(button(`รอ ${nameOf(you)}... แตะเพื่อยกเลิกพร้อม`, () => act(UNREADY[me])));
     else list.push(button('พร้อม', () => act(READY[me]), true));
   } else if (s.end) list.push(button('เล่นอีกรอบ', () => act(NEW_GAME), true));
-  else if (guessing && s.guesses) list.push(button('พอแล้ว จบเทิร์น', () => act(PASS)));
-  for (const b of list) b.disabled = !can;
+  else if (guessing) list.push(button(s.guesses ? 'พอแล้ว จบเทิร์น' : 'ทายถูกก่อน 1 คำ ถึงจบเทิร์นได้', () => act(PASS), s.guesses));
+  for (const b of list) b.disabled = !can || (guessing && pick === null && !s.guesses);
   $('actions').replaceChildren(...list);
   $('actions').hidden = !list.length;
   $('legend').hidden = pick !== null || s.setup;

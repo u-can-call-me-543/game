@@ -1,5 +1,5 @@
 // เปลี่ยนเลขเวอร์ชันนี้ทุกครั้งที่ออกเวอร์ชันใหม่ ให้ตรงกับ VERSION ใน index.html
-const CACHE_NAME = 'duet-v0.3';
+const CACHE_NAME = 'duet-v0.4';
 const urlsToCache = [
   './',
   './index.html',
